@@ -1,7 +1,7 @@
 name: web_label_to_image
 description: A Flutter plugin to capture a web URL as a PNG image sized for thermal receipt printers (e.g., 384/576 dots) using platform WebView rendering.
-version: 0.0.10
-homepage: https://github.com/yourusername/web_label_to_image
+version: 1.0.1
+homepage: https://github.com/Rattasat1998/WebLabelToImage
 
 environment:
   sdk: ^3.9.2

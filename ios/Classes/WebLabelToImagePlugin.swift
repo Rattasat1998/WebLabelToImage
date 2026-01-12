@@ -12,9 +12,9 @@ public class WebLabelToImagePlugin: NSObject, FlutterPlugin {
     let instance = WebLabelToImagePlugin()
     registrar.addMethodCallDelegate(instance, channel: channel)
 
-    let viewID = "webview-view-type"
-    let factory = FLNativeViewFactory(messenger: registrar.messenger())
-    registrar.register(factory, withId: viewID)
+    // let viewID = "webview-view-type"
+    // let factory = FLNativeViewFactory(messenger: registrar.messenger())
+    //registrar.register(factory, withId: viewID)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

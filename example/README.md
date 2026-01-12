@@ -1,16 +1,52 @@
-# web_label_to_image_example
+# web_uri_to_image
 
-Demonstrates how to use the web_label_to_image plugin.
+Render a web URL to a PNG image sized for thermal receipt printers (ESC/POS).  
+Designed for stable printing: control width (in printer dots), scale, and render delay.
 
-## Getting Started
+## Why this package?
 
-This project is a starting point for a Flutter application.
+Thermal printers expect a fixed pixel width (dots/line). Typical widths:
+- **58mm** receipts: **384 dots**
+- **80mm** receipts: **576 dots**
 
-A few resources to get you started if this is your first Flutter project:
+This plugin renders a web page at an exact width and returns **PNG bytes** you can feed into your ESC/POS image command pipeline.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+---
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Features
+
+- Capture **URL** → **PNG bytes (Uint8List)**
+- Specify target width in **printer dots** (e.g., 384/576)
+- Adjustable `scale`, `delayMs`, and `timeoutMs`
+- Optional transparent background (useful for some layouts)
+
+---
+
+## How to use
+EasyLoading.show(
+      status: 'Loading...',
+      maskType: EasyLoadingMaskType.black,
+      dismissOnTap: false,
+    );
+
+
+    List images = <String>[];
+    String uri = '';
+    images = await WebLabelToImage.convert(
+      uri: uri,
+      duration: 1000,
+      scale: 1,
+      paperTypeName: "paperang", // paperang_lan
+      orderIds: [//orderIds],
+    );
+
+    EasyLoading.dismiss();
+
+    // นำทางต่อ
+
+## Installation
+
+Add dependency:
+
+```bash
+flutter pub add web_uri_to_image

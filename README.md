@@ -24,7 +24,7 @@ This plugin renders a web page at an exact width and returns **PNG bytes** you c
 
 ## How to use
 EasyLoading.show(
-      status: 'กำลังโหลด...',
+      status: 'Loading...',
       maskType: EasyLoadingMaskType.black,
       dismissOnTap: false,
     );
@@ -43,15 +43,6 @@ EasyLoading.show(
     EasyLoading.dismiss();
 
     // นำทางต่อ
-    if (context.mounted) {
-      Navigator.pop(context);
-      Navigator.push(
-        context,
-        CupertinoPageRoute(
-          builder: (context) => FlashToyPrinter(url: uri, file: images.map((e) => File(e)).toList()),
-        ),
-      );
-    }
 
 ## Installation
 

@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import java.io.ByteArrayOutputStream
 import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
 
 /** WebLabelToImagePlugin */
 class WebLabelToImagePlugin :
@@ -135,6 +136,15 @@ class WebLabelToImagePlugin :
     val scaleArg = (args["scale"] as? Number)?.toDouble() ?: 1.0
     val widthArg = (args["width"] as? Number)?.toDouble()
     val heightArg = (args["height"] as? Number)?.toDouble()
+    val safeMarginArg = (args["safe_margin"] as? Number)?.toInt()
+      ?: (args["safeMargin"] as? Number)?.toInt()
+    val safeMarginPx = if (safeMarginArg != null) {
+      safeMarginArg.coerceAtLeast(0)
+    } else if (widthArg != null && widthArg > 0) {
+      (widthArg * 0.02).roundToInt().coerceAtLeast(0)
+    } else {
+      0
+    }
 
     if (isHtml2bitmap) {
       result.error("UNSUPPORTED", "is_html2bitmap=true requires Html2Bitmap dependency. Use WebView capture instead.", null)
@@ -153,7 +163,7 @@ class WebLabelToImagePlugin :
       val viewportMeta =
         "<meta name=\"viewport\" content=\"width=$widthInt, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\"/>"
       val widthStyle =
-        "<style>html,body{width:${widthInt}px !important;margin:0;padding:0;}*{box-sizing:border-box;}</style>"
+        "<style>html,body{width:${widthInt}px !important;margin:0;padding:0 ${safeMarginPx}px;background:#fff;}*{box-sizing:border-box;}</style>"
       val injection = viewportMeta + widthStyle
 
       content = content.replaceFirst(Regex("(?i)<meta[^>]+name=[\"']viewport[\"'][^>]*>"), "")
