@@ -117,6 +117,20 @@ class WebLabelToImagePlugin :
     } catch (_: Exception) {}
   }
 
+  private fun resolveSafeHorizontalInsetsPx(activity: Activity): Pair<Int, Int> {
+    val insets = activity.window.decorView.rootWindowInsets ?: return 0 to 0
+    var left = 0
+    var right = 0
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      val cutout = insets.displayCutout
+      if (cutout != null) {
+        left = maxOf(left, cutout.safeInsetLeft)
+        right = maxOf(right, cutout.safeInsetRight)
+      }
+    }
+    return left to right
+  }
+
   // -------------------------
   // Main method
   // -------------------------
@@ -136,15 +150,6 @@ class WebLabelToImagePlugin :
     val scaleArg = (args["scale"] as? Number)?.toDouble() ?: 1.0
     val widthArg = (args["width"] as? Number)?.toDouble()
     val heightArg = (args["height"] as? Number)?.toDouble()
-    val safeMarginArg = (args["safe_margin"] as? Number)?.toInt()
-      ?: (args["safeMargin"] as? Number)?.toInt()
-    val safeMarginPx = if (safeMarginArg != null) {
-      safeMarginArg.coerceAtLeast(0)
-    } else if (widthArg != null && widthArg > 0) {
-      (widthArg * 0.02).roundToInt().coerceAtLeast(0)
-    } else {
-      0
-    }
 
     if (isHtml2bitmap) {
       result.error("UNSUPPORTED", "is_html2bitmap=true requires Html2Bitmap dependency. Use WebView capture instead.", null)
@@ -157,13 +162,31 @@ class WebLabelToImagePlugin :
     val layoutWidth = widthArg?.takeIf { it > 0 }?.toInt() ?: dwidth
     val layoutHeight = heightArg?.takeIf { it > 0 }?.toInt() ?: dheight
 
+    val edgePadding = (args["edge_padding"] as? Number)?.toInt()
+    val edgePaddingLeft = (args["edge_padding_left"] as? Number)?.toInt()
+    val edgePaddingRight = (args["edge_padding_right"] as? Number)?.toInt()
+    val useSafeInsets = (args["use_safe_insets"] as? Boolean) ?: true
+
+    val (rawSafeLeft, rawSafeRight) = if (useSafeInsets) resolveSafeHorizontalInsetsPx(act) else 0 to 0
+    val widthScale = if (dwidth > 0) layoutWidth.toFloat() / dwidth.toFloat() else 1f
+    val safeLeft = (rawSafeLeft * widthScale).roundToInt().coerceAtLeast(0)
+    val safeRight = (rawSafeRight * widthScale).roundToInt().coerceAtLeast(0)
+
+    val paddingLeft = (edgePaddingLeft ?: edgePadding ?: safeLeft).coerceAtLeast(0)
+    val paddingRight = (edgePaddingRight ?: edgePadding ?: safeRight).coerceAtLeast(0)
+
     // inject viewport + fixed width
     if (widthArg != null && widthArg > 0) {
       val widthInt = widthArg.toInt()
+      val paddingCss = if (paddingLeft > 0 || paddingRight > 0) {
+        "padding-left:${paddingLeft}px;padding-right:${paddingRight}px;"
+      } else {
+        "padding:0;"
+      }
       val viewportMeta =
         "<meta name=\"viewport\" content=\"width=$widthInt, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\"/>"
       val widthStyle =
-        "<style>html,body{width:${widthInt}px !important;margin:0;padding:0 ${safeMarginPx}px;background:#fff;}*{box-sizing:border-box;}</style>"
+        "<style>html,body{width:${widthInt}px !important;margin:0;${paddingCss}}*{box-sizing:border-box;}</style>"
       val injection = viewportMeta + widthStyle
 
       content = content.replaceFirst(Regex("(?i)<meta[^>]+name=[\"']viewport[\"'][^>]*>"), "")

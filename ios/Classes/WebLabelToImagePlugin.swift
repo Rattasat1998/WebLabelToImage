@@ -7,6 +7,42 @@ public class WebLabelToImagePlugin: NSObject, FlutterPlugin {
   var webView : WKWebView!
   var urlObservation: NSKeyValueObservation?
 
+  private func resolveSafeHorizontalInsets() -> (CGFloat, CGFloat) {
+    if #available(iOS 13.0, *) {
+      let scene = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .first { $0.activationState == .foregroundActive }
+      let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+      let insets = window?.safeAreaInsets ?? .zero
+      return (insets.left, insets.right)
+    } else {
+      let window = UIApplication.shared.keyWindow ?? UIApplication.shared.windows.first
+      let insets = window?.safeAreaInsets ?? .zero
+      return (insets.left, insets.right)
+    }
+  }
+
+  private func injectEdgePadding(content: String, paddingLeft: Int, paddingRight: Int) -> String {
+    guard paddingLeft > 0 || paddingRight > 0 else { return content }
+    let style = "<style>html,body{margin:0 !important;padding-left:\(paddingLeft)px !important;padding-right:\(paddingRight)px !important;}*{box-sizing:border-box;}</style>"
+
+    if let headClose = content.range(of: "</head>", options: .caseInsensitive) {
+      let prefix = String(content[..<headClose.lowerBound])
+      let suffix = String(content[headClose.lowerBound...])
+      return prefix + style + suffix
+    }
+
+    if let headOpen = content.range(of: "<head", options: .caseInsensitive),
+       let headEnd = content[headOpen.lowerBound...].range(of: ">", options: .caseInsensitive) {
+      let insertIndex = headEnd.upperBound
+      let prefix = String(content[..<insertIndex])
+      let suffix = String(content[insertIndex...])
+      return prefix + style + suffix
+    }
+
+    return style + content
+  }
+
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "web_label_to_image", binaryMessenger: registrar.messenger())
     let instance = WebLabelToImagePlugin()
@@ -23,6 +59,12 @@ public class WebLabelToImagePlugin: NSObject, FlutterPlugin {
     let arguments = call.arguments as? [String: Any]
     let content = arguments!["content"] as? String
     var duration = arguments!["duration"] as? Double
+    let widthArg = arguments?["width"] as? Double
+
+    let edgePadding = (arguments?["edge_padding"] as? NSNumber)?.intValue
+    let edgePaddingLeft = (arguments?["edge_padding_left"] as? NSNumber)?.intValue
+    let edgePaddingRight = (arguments?["edge_padding_right"] as? NSNumber)?.intValue
+    let useSafeInsets = (arguments?["use_safe_insets"] as? Bool) ?? true
 
     if(duration==nil){ duration = 2000.0}
     switch call.method {
@@ -31,7 +73,16 @@ public class WebLabelToImagePlugin: NSObject, FlutterPlugin {
     self.webView = WKWebView()
             self.webView.isHidden = true
             self.webView.tag = 100
-            self.webView.loadHTMLString(content!, baseURL: Bundle.main.resourceURL) // load html into hidden webview
+            let screenWidth = Double(UIScreen.main.bounds.width)
+            let layoutWidth = (widthArg ?? screenWidth) > 0 ? (widthArg ?? screenWidth) : screenWidth
+            let (safeLeftRaw, safeRightRaw) = useSafeInsets ? resolveSafeHorizontalInsets() : (0, 0)
+            let widthScale = screenWidth > 0 ? (layoutWidth / screenWidth) : 1.0
+            let safeLeft = max(0, Int((Double(safeLeftRaw) * widthScale).rounded()))
+            let safeRight = max(0, Int((Double(safeRightRaw) * widthScale).rounded()))
+            let paddingLeft = max(0, edgePaddingLeft ?? edgePadding ?? safeLeft)
+            let paddingRight = max(0, edgePaddingRight ?? edgePadding ?? safeRight)
+            let finalContent = injectEdgePadding(content: content ?? "", paddingLeft: paddingLeft, paddingRight: paddingRight)
+            self.webView.loadHTMLString(finalContent, baseURL: Bundle.main.resourceURL) // load html into hidden webview
             
             var bytes = FlutterStandardTypedData.init(bytes: Data())
       urlObservation = webView.observe(\.isLoading, changeHandler: { (webView, change) in

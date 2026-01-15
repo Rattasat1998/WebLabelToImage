@@ -38,6 +38,9 @@ EasyLoading.show(
       scale: 1,
       paperTypeName: "paperang", // paperang_lan
       orderIds: [//orderIds],
+      edgePaddingLeft: 0,
+      edgePaddingRight: 12,
+      edgePadding: 0,
     );
 
     EasyLoading.dismiss();

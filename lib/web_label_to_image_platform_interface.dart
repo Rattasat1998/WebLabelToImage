@@ -31,6 +31,9 @@ abstract class WebLabelToImagePlatform extends PlatformInterface {
     Map<String, dynamic> args = const {},
     required String paperTypeName, // paperang, thermal, etc.
     required List<String> orderIds,
+    required int edgePaddingLeft,
+    required int edgePaddingRight,
+    required int edgePadding,
 }) {
     throw UnimplementedError('platformVersion() has not been implemented.');
   }

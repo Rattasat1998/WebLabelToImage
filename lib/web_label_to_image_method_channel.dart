@@ -95,6 +95,9 @@ class MethodChannelWebLabelToImage extends WebLabelToImagePlatform {
     required String paperTypeName, // paperang, thermal, etc.
     Map<String, dynamic> args = const {},
     required List<String> orderIds,
+    required int edgePaddingLeft,
+    required int edgePaddingRight,
+    required int edgePadding,
   }) async {
     Uint8List result = Uint8List.fromList([]);
     final images = <String>[];
@@ -117,6 +120,9 @@ class MethodChannelWebLabelToImage extends WebLabelToImagePlatform {
           scale: scale,
           args: {
             'width': captureWidth,
+            'edge_padding_left': edgePaddingLeft,
+            'edge_padding_right': edgePaddingRight,
+            'edge_padding': edgePadding,
           },
         );
 
